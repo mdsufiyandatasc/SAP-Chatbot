@@ -23,15 +23,13 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 PDF_DIR = os.path.join(BASE_DIR, "..", "pdf")
 os.makedirs(PDF_DIR, exist_ok=True)
 
+
+
 # Initialize the RAG Engine (LangChain + HuggingFace + Groq)
 print("Initializing RAG Engine…")
-engine = RAGEngine()
+engine = None
 
-# Auto-ingest existing PDFs if no index exists yet
-INDEX_PATH = os.path.join(BASE_DIR, "faiss_index")
-if not os.path.exists(INDEX_PATH):
-    print("No index found at startup. Processing PDFs...")
-    engine.ingest_all_pdfs()
+
 
 print("RAG Engine ready.")
 
@@ -55,6 +53,11 @@ def list_files():
 
 @app.route("/upload", methods=["POST"])
 def upload_pdf():
+    global engine
+
+if engine is None:
+    from rag_engine import RAGEngine
+    engine = RAGEngine()
     """Upload a PDF, save to pdf/ directory, ingest into FAISS."""
     if "file" not in request.files:
         return jsonify({"error": "No file provided."}), 400
@@ -81,6 +84,11 @@ def upload_pdf():
 
 @app.route("/ask", methods=["POST"])
 def ask_question():
+    global engine
+
+if engine is None:
+    from rag_engine import RAGEngine
+    engine = RAGEngine()
     """Answer a question using the RAG pipeline."""
     data = request.get_json()
     if not data or not data.get("question", "").strip():
